@@ -6,51 +6,70 @@ import { trpc } from "@/lib/trpc";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import { calculateFinalPrice } from "@/lib/priceCalculator";
 
-interface SearchParams {
-  query?: string;
-  imageUrl?: string;
-  productLink?: string;
-  platform: "1688" | "taobao" | "both";
-}
-
 export default function SearchResults() {
-  const [, navigate] = useLocation();
-  const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
+  const [location, navigate] = useLocation();
   const [page, setPage] = useState(1);
+  const [searchType, setSearchType] = useState<"keyword" | "image" | "link" | null>(null);
+  const [searchValue, setSearchValue] = useState("");
+  const [platform, setPlatform] = useState<"1688" | "taobao" | "both">("both");
 
-  // Get search params from URL or state
+  // Parse URL parameters
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const query = params.get("q");
-    const imageUrl = params.get("image");
-    const productLink = params.get("link");
-    const platform = (params.get("platform") || "both") as "1688" | "taobao" | "both";
+    const q = params.get("q");
+    const image = params.get("image");
+    const link = params.get("link");
+    const plat = (params.get("platform") || "both") as "1688" | "taobao" | "both";
 
-    if (query || imageUrl || productLink) {
-      setSearchParams({ query: query || undefined, imageUrl: imageUrl || undefined, productLink: productLink || undefined, platform });
+    setPlatform(plat);
+
+    if (q) {
+      setSearchType("keyword");
+      setSearchValue(q);
+    } else if (image) {
+      setSearchType("image");
+      setSearchValue(image);
+    } else if (link) {
+      setSearchType("link");
+      setSearchValue(link);
     }
-  }, []);
+  }, [location]);
 
-  // Perform search based on params
+  // Perform searches based on type
   const keywordSearch = trpc.search.byKeyword.useQuery(
-    { query: searchParams?.query || "", platform: searchParams?.platform || "both", page },
-    { enabled: !!searchParams?.query }
+    { query: searchValue, platform, page, limit: 20 },
+    { enabled: searchType === "keyword" && !!searchValue }
   );
 
   const imageSearch = trpc.search.byImage.useQuery(
-    { imageUrl: searchParams?.imageUrl || "", platform: searchParams?.platform || "both", page },
-    { enabled: !!searchParams?.imageUrl }
+    { imageUrl: searchValue, platform, page, limit: 20 },
+    { enabled: searchType === "image" && !!searchValue }
   );
 
   const linkSearch = trpc.search.byLink.useQuery(
-    { productLink: searchParams?.productLink || "" },
-    { enabled: !!searchParams?.productLink }
+    { productLink: searchValue },
+    { enabled: searchType === "link" && !!searchValue }
   );
 
-  const results = keywordSearch.data || imageSearch.data || linkSearch.data;
-  const isLoading = keywordSearch.isLoading || imageSearch.isLoading || linkSearch.isLoading;
+  // Get results from active search
+  const getResults = () => {
+    if (searchType === "keyword") return keywordSearch.data;
+    if (searchType === "image") return imageSearch.data;
+    if (searchType === "link") return linkSearch.data;
+    return null;
+  };
 
-  if (!searchParams) {
+  const getIsLoading = () => {
+    if (searchType === "keyword") return keywordSearch.isLoading;
+    if (searchType === "image") return imageSearch.isLoading;
+    if (searchType === "link") return linkSearch.isLoading;
+    return false;
+  };
+
+  const results = getResults();
+  const isLoading = getIsLoading();
+
+  if (!searchType || !searchValue) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
         <div className="text-center">
@@ -78,7 +97,7 @@ export default function SearchResults() {
             Volver
           </Button>
           <h1 className="text-2xl font-bold text-slate-900">
-            {searchParams.query ? `Resultados para: "${searchParams.query}"` : "Resultados de búsqueda"}
+            {searchType === "keyword" ? `Resultados para: "${searchValue}"` : "Resultados de búsqueda"}
           </h1>
           {results && (
             <p className="text-slate-600 mt-2">
@@ -94,7 +113,7 @@ export default function SearchResults() {
           <div className="flex justify-center items-center min-h-96">
             <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
           </div>
-        ) : results && results.data.length > 0 ? (
+        ) : results && results.data && results.data.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
               {results.data.map((product) => {
@@ -116,7 +135,7 @@ export default function SearchResults() {
                     priceUsd={pricing.priceUsd}
                     shippingCostCny={pricing.shippingCostCny}
                     shippingCostUsd={pricing.shippingCostUsd}
-                    commissionPercentage={pricing.commissionAmountUsd > 0 ? 15 : 0}
+                    commissionPercentage={15}
                     commissionAmountUsd={pricing.commissionAmountUsd}
                     finalPriceUsd={pricing.finalPriceUsd}
                     platform={product.platform}

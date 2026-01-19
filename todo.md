@@ -96,3 +96,10 @@
 - [ ] Preparar para deployment
 - [ ] Crear documentación de usuario
 - [ ] Crear documentación técnica
+
+
+## Bugs y Correcciones
+- [x] Corregir flujo de búsqueda - resultados no se muestran
+- [x] Implementar navegación correcta entre Home y SearchResults
+- [ ] Conectar búsqueda con datos reales en lugar de mock data
+- [x] Validar que los queries tRPC se ejecuten correctamente

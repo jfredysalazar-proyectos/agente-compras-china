@@ -6,47 +6,32 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Image, Link as LinkIcon, ShoppingCart } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useState } from "react";
-import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
+  const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("keyword");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState<"1688" | "taobao" | "both">("both");
   const [imageUrl, setImageUrl] = useState("");
   const [productLink, setProductLink] = useState("");
 
-  // Search queries
-  const keywordSearch = trpc.search.byKeyword.useQuery(
-    { query: searchQuery, platform: selectedPlatform },
-    { enabled: false }
-  );
-
-  const imageSearch = trpc.search.byImage.useQuery(
-    { imageUrl, platform: selectedPlatform },
-    { enabled: false }
-  );
-
-  const linkSearch = trpc.search.byLink.useQuery(
-    { productLink },
-    { enabled: false }
-  );
-
   const handleKeywordSearch = () => {
     if (searchQuery.trim()) {
-      keywordSearch.refetch();
+      navigate(`/search?q=${encodeURIComponent(searchQuery)}&platform=${selectedPlatform}`);
     }
   };
 
   const handleImageSearch = () => {
     if (imageUrl.trim()) {
-      imageSearch.refetch();
+      navigate(`/search?image=${encodeURIComponent(imageUrl)}&platform=${selectedPlatform}`);
     }
   };
 
   const handleLinkSearch = () => {
     if (productLink.trim()) {
-      linkSearch.refetch();
+      navigate(`/search?link=${encodeURIComponent(productLink)}`);
     }
   };
 
@@ -177,15 +162,30 @@ export default function Home() {
             </Tabs>
           </Card>
 
-          {/* Results Section */}
-          {(keywordSearch.data || imageSearch.data || linkSearch.data) && (
-            <div className="mt-12">
-              <h3 className="text-2xl font-bold text-slate-900 mb-6">Resultados</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {/* Results will be displayed here */}
-              </div>
-            </div>
-          )}
+          {/* Features Section */}
+          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="p-6 text-center">
+              <Search className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+              <h3 className="font-semibold text-slate-900 mb-2">Búsqueda Inteligente</h3>
+              <p className="text-slate-600 text-sm">
+                Busca por palabra clave, imagen o enlace directo
+              </p>
+            </Card>
+            <Card className="p-6 text-center">
+              <ShoppingCart className="w-12 h-12 text-green-600 mx-auto mb-4" />
+              <h3 className="font-semibold text-slate-900 mb-2">Precios en USD</h3>
+              <p className="text-slate-600 text-sm">
+                Conversión automática de CNY a USD en tiempo real
+              </p>
+            </Card>
+            <Card className="p-6 text-center">
+              <Image className="w-12 h-12 text-purple-600 mx-auto mb-4" />
+              <h3 className="font-semibold text-slate-900 mb-2">Comisiones Claras</h3>
+              <p className="text-slate-600 text-sm">
+                Visualiza el precio final con envío y comisión incluidos
+              </p>
+            </Card>
+          </div>
         </div>
       </main>
     </div>
