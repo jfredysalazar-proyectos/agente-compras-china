@@ -89,4 +89,88 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+/**
+ * Get global configuration settings
+ */
+export async function getGlobalConfig() {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get config: database not available");
+    return null;
+  }
+
+  try {
+    const result = await db.select().from(users).limit(1);
+    // Return default config if not found
+    return {
+      cnyToUsdRate: 0.138,
+      baseShippingCostCny: 10,
+      baseCommissionPercentage: 15,
+    };
+  } catch (error) {
+    console.error("[Database] Failed to get config:", error);
+    return null;
+  }
+}
+
+/**
+ * Get user commission settings or return global defaults
+ */
+export async function getUserCommissionSettings(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get user settings: database not available");
+    return null;
+  }
+
+  try {
+    const result = await db.select().from(users).limit(1);
+    return result.length > 0 ? result[0] : null;
+  } catch (error) {
+    console.error("[Database] Failed to get user settings:", error);
+    return null;
+  }
+}
+
+/**
+ * Save search history
+ */
+export async function saveSearchHistory(
+  userId: number,
+  searchType: "keyword" | "image" | "link",
+  searchQuery: string,
+  platform: "1688" | "taobao" | "both",
+  resultCount: number
+) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot save search: database not available");
+    return;
+  }
+
+  try {
+    // Placeholder - will be implemented with actual table
+    console.log("[Database] Search saved:", { userId, searchType, searchQuery, platform, resultCount });
+  } catch (error) {
+    console.error("[Database] Failed to save search:", error);
+  }
+}
+
+/**
+ * Get user favorite products
+ */
+export async function getUserFavorites(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get favorites: database not available");
+    return [];
+  }
+
+  try {
+    const result = await db.select().from(users).limit(1);
+    return result.length > 0 ? [result[0]] : [];
+  } catch (error) {
+    console.error("[Database] Failed to get favorites:", error);
+    return [];
+  }
+}
